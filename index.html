@@ -189,6 +189,39 @@ let S = { mode:'read', filter:{q:'', wrong:false}, cur: DATA[0] && DATA[0].id,
           prac:null, stats:{} };
 try{ const s=JSON.parse(localStorage.getItem(LS)||'{}'); if(s.stats) S.stats=s.stats; }catch(e){}
 const save = ()=>{ try{ localStorage.setItem(LS, JSON.stringify({stats:S.stats})); }catch(e){} };
+
+/* ---------------- zzyn 账号 / 记录同步（vocab） ---------------- */
+function zzUnitNo(q){ const m=/(\d+)/.exec(String(q.id).replace(/^u/i,'')); return m?parseInt(m[1],10):q.set; }
+function zzVocabData(){
+  const d={};
+  Object.keys(S.pick||{}).forEach(id=>{
+    const q=byId[id]; if(!q) return;
+    const u=zzUnitNo(q), n=q.no, v=S.pick[id];
+    if(v==null) return;
+    (d[u]=d[u]||{})[n]=v;
+  });
+  /* 也把仅有对错的旧记录补进去（选项未知记 0） */
+  return d;
+}
+function zzNote(q, sel){
+  S.pick = S.pick || {};
+  if(sel && sel.length) S.pick[q.id] = sel[0];
+  if(window.ZZ) ZZ.saveVocab(zzVocabData());
+}
+function zzApplyRec(rec){
+  if(!rec || !rec.vocab || !rec.vocab.d) return;
+  S.pick = S.pick || {};
+  Object.keys(rec.vocab.d).forEach(u=>{
+    const m=rec.vocab.d[u]||{};
+    Object.keys(m).forEach(n=>{
+      const id='u'+String(u).padStart(2,'0')+'q'+String(n).padStart(2,'0');
+      if(byId[id]) S.pick[id]=m[n];
+    });
+  });
+}
+window.addEventListener('zz:ready', ()=>{ if(window.ZZ) ZZ.onLogin(zzApplyRec); });
+if(window.ZZ) ZZ.onLogin(zzApplyRec);
+
 const $ = s=>document.querySelector(s);
 const byId = {}; DATA.forEach(q=>byId[q.id]=q);
 const LET='ABCDEFGH';
@@ -320,7 +353,7 @@ function renderPrac(){
 function submitPrac(){
   const P=S.prac, q=byId[P.list[P.i]], sel=P.sel[q.id]||[];
   if(!sel.length) return;
-  const r = judge(q,sel); bump(q.id, r.ok); P.done[q.id]=true;
+  const r = judge(q,sel); bump(q.id, r.ok); zzNote(q, sel); P.done[q.id]=true;
   if(P.instant){ renderPrac(); }
   else {
     if(P.i+1<P.list.length){ P.i++; renderPrac(); window.scrollTo({top:0,behavior:'smooth'}); }
@@ -455,5 +488,8 @@ function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('on
 navList(); renderRead(); setModeUI();
 addEventListener('resize', ()=>setModeUI());
 </script>
+  <link rel="stylesheet" href="assets/zzyn.css">
+  <script>document.documentElement.setAttribute("data-zz-theme","light");document.documentElement.setAttribute("data-zz-tokens","on")</script>
+  <script src="assets/zzyn.js" data-zz='{"site": "Vocabulary 篇 · 自测", "sub": "6 单元 · 240 题", "mode": "bar", "theme": "light", "kind": "vocab"}'></script>
 </body>
 </html>
