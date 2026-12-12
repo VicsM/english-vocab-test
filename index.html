@@ -210,17 +210,23 @@ function zzNote(q, sel){
 }
 function zzApplyRec(rec){
   if(!rec || !rec.vocab || !rec.vocab.d) return;
-  S.pick = S.pick || {};
+  S.pick = S.pick || {}; S.stats = S.stats || {};
   Object.keys(rec.vocab.d).forEach(u=>{
     const m=rec.vocab.d[u]||{};
     Object.keys(m).forEach(n=>{
       const id='u'+String(u).padStart(2,'0')+'q'+String(n).padStart(2,'0');
-      if(byId[id]) S.pick[id]=m[n];
+      const q=byId[id]; if(!q) return;
+      const v=m[n];
+      S.pick[id]=v;
+      const ok=q.ans.indexOf(v)>=0;
+      S.stats[id]={ok:ok?1:0,bad:ok?0:1,last:ok?'ok':'bad'};
     });
   });
+  try { save(); } catch(e) {}
+  try { renderStart(); renderRead(); navList(); } catch(e) {}
 }
-window.addEventListener('zz:ready', ()=>{ if(window.ZZ) ZZ.onLogin(zzApplyRec); });
-if(window.ZZ) ZZ.onLogin(zzApplyRec);
+window.addEventListener('zz:ready', ()=>{ if(window.ZZ){ ZZ.onLogin(zzApplyRec); try{ var r0=ZZ.rec&&ZZ.rec(); if(r0) zzApplyRec(r0); }catch(e){} } });
+if(window.ZZ){ ZZ.onLogin(zzApplyRec); try{ var r0=ZZ.rec&&ZZ.rec(); if(r0) zzApplyRec(r0); }catch(e){} }
 
 const $ = s=>document.querySelector(s);
 const byId = {}; DATA.forEach(q=>byId[q.id]=q);
